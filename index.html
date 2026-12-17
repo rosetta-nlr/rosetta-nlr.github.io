@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rosetta · Natural Language Readout of Vision Specialists</title>
+<link rel="canonical" href="https://rosetta-nlr.github.io/">
+<meta name="description" content="Explore how Rosetta translates a frozen vision specialist’s internal activations into language. Compare controlled edits, read model outputs and browse all 12 benchmark settings.">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="data.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<nav><div class="wrap">
+<a class="brand" href="#top"><img src="mark.svg" alt="">Rosetta</a>
+<div class="menu"><a href="#examples">Examples</a><a href="#method">Method</a><a href="#results">Results</a><a href="#citation">Cite</a></div>
+</div></nav>
+<main id="top">
+<header>
+<h1><span>Rosetta</span>Natural Language Readout of Vision Specialists</h1>
+<div class="names"><span>Zirui Zhang<sup>1,2</sup></span><span>Chengzhi Mao<sup>1</sup></span><span>Wen-Sheng Chu<sup>2</sup></span><span>Yaojie Liu<sup>2</sup></span><span>Ahmed Abdelkader<sup>2</sup></span></div>
+<div class="org"><sup>1</sup>Rutgers University &emsp; <sup>2</sup>Google</div>
+<div class="resources">
+<a href="Rosetta.pdf"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h4"/></svg>Paper (PDF)</a>
+<span><svg viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>Code <small>Coming soon</small></span>
+<span><b aria-hidden="true">🤗</b> Model <small>Coming soon</small></span>
+</div>
+<p class="lead">Rosetta lets a language model report <strong>what a vision specialist predicted</strong> and <strong>which visual details it encoded</strong>. The reader gets only the specialist’s internal activations and a question.</p>
+</header>
+<div class="wrap" id="examples">
+<div class="stage">
+<div class="compare">
+<img id="original" src="examples/inat_rn50_0053-control.jpg" alt="Original lizard">
+<img id="edit" src="examples/inat_rn50_0053-target.jpg" alt="Lizard with added crest">
+<span>Original</span><span>Edited</span><i></i>
+<input type="range" min="0" max="100" value="36" aria-label="Proportion of original image. Drag to compare the original and edited photo.">
+</div>
+<div class="readout" aria-live="polite"></div>
+</div>
+<div id="choices" aria-label="Select an iNaturalist pair"></div>
+<p class="caption">Drag across the photo to compare. Rosetta reads each state separately from specialist activations alone. Percentages show the specialist’s measured top-class probability. Feature quotes are excerpts from Qwen2.5-VL-3B with the “It has” prompt.</p>
+</div>
+<section class="intro"><div class="kicker">Key findings</div>
+<h2>A label can stay the same while the evidence changes</h2>
+<p>Give the <button class="jump" data-case="2">skink</button> a bright blue stripe and the classifier still predicts Common Five-lined Skink. Its confidence drops from 72% to 43%. Rosetta names the stripe and recovers the same label both times. Add a crest to the <button class="jump" data-case="0">lizard</button> and the prediction changes. Rosetta captures that switch, too.</p>
+<h3>Where does the reader get that information?</h3>
+<p>On iNaturalist, we trained two similarly sized adapters with the same questions, answers and Qwen reader. We changed which model supplied the visual features.</p>
+<figure class="control-study">
+<figcaption>How often did Qwen recover the specialist’s prediction?</figcaption>
+<div><span>Specialist features</span><meter min="0" max="100" value="71" aria-label="Specialist features, percent"></meter><b>71%</b></div>
+<div><span>Qwen’s own features</span><meter min="0" max="100" value="39" aria-label="Qwen features, percent"></meter><b>39%</b></div>
+</figure>
+<p><strong>The source of the features mattered most for recovering the decision.</strong> Reading the specialist improved agreement by 32 percentage points. The two adapters were similarly good at naming the edited feature (42.4% and 43.9%). A reader can describe an edit accurately and still miss what the classifier predicted.</p>
+</section>
+<div class="band"><section>
+<div class="kicker">Selected readouts</div>
+<h2>From missing parts to annotated findings</h2>
+<p>These examples show successful readouts selected for visual clarity. The <a href="#results">benchmark results</a> below cover all twelve model and dataset combinations.</p>
+<h3>FunnyBirds · Which part is missing?</h3>
+<p>A label like “Bird type 30” gives no obvious clue that the wings are missing. Rosetta can recover that detail from the edited bird’s ViT-B/16 activations alone. We show the original on the left for comparison. The reader never sees it.</p>
+<div id="birds" class="gallery"></div>
+<h3>NIH ChestX-ray14 · Which finding is present?</h3>
+<p>The red boxes show radiologists’ annotations. The specialist processed unmarked radiographs. On this benchmark, Qwen with Rosetta named the target finding in <strong>87% of cases</strong>, compared with at most 45% for the medical vision-language models we tested directly on the images.</p>
+<div id="xrays" class="gallery"></div>
+<p class="note">Both galleries show excerpts from the feature readout with Qwen2.5-VL-3B. Select any image to see it at full size.</p>
+</section></div>
+<section id="method">
+<div class="kicker">Method</div><h2>Translating activations into language</h2>
+<p>We freeze the specialist and the vision-language model. A trainable adapter maps spatial activations into visual tokens the reader understands. It learns from the specialist’s measured predictions and descriptions of controlled edits.</p>
+<a class="figure" href="method.png"><img loading="lazy" src="method.png" alt="Data curation with localized edits and the Rosetta training diagram showing the adapter, reconstruction decoder and frozen reader."></a>
+<p>During training, a decoder reconstructs the specialist’s activations from the translated tokens. This encourages the adapter to retain details beyond the predicted class. At inference, we discard the decoder. The reader receives the tokens and a question, without the image or the specialist’s prediction.</p>
+</section>
+<section id="results">
+<div class="kicker">Benchmark results</div><h2>How faithful is the readout?</h2>
+<p>Across all twelve settings, Rosetta recovers the specialist’s decision more often than DeViL and identifies the relevant feature more often than TEXTER. When an edit leaves the decision unchanged, Rosetta reports fewer false switches than both methods in ten settings.</p>
+<div class="controls">
+<label>Dataset<select id="dataset"><option>iNaturalist</option><option>FunnyBirds</option><option>NIH ChestX-ray14</option></select></label>
+<label>Specialist<select id="specialist"><option>ViT-S/16</option><option>ResNet-50</option></select></label>
+<label>Reader<select id="reader"><option>Qwen2.5-VL-3B</option><option>Gemma-3-4B</option></select></label>
+</div>
+<p id="interpretation" aria-live="polite"></p>
+<table><thead><tr><th>Interface</th><th>Decision<br>readout ↑</th><th>Feature<br>diagnosis ↑</th><th>Fabrication<br>rate ↓</th></tr></thead><tbody></tbody></table>
+<p class="note">Table 1 in the paper. Decision readout measures agreement with the specialist, including its mistakes. Feature diagnosis measures recovery of the target cue. Fabrication counts false switches on pairs with stable predictions. The direct VLM sees pixels alone. TEXTER uses the specialist’s predicted class for decision readout.</p>
+<div class="transfer"><strong>94%</strong><div><h3>Agreement on a new X-ray dataset</h3>We took the NIH-trained specialist and adapter to MIMIC-CXR without retraining either one. Qwen recovered the specialist’s decision 94% of the time and reported false switches on 4.8% of stable pairs. These scores measure how faithfully Qwen reads the model. They do not establish clinical accuracy.</div></div>
+<h3>Which layer should the reader use?</h3>
+<p><strong>The best layer depends on the question.</strong> On iNaturalist, Qwen recovers the ViT’s decision most often at the final block (71%, up from 16% at the first). For identifying the edited feature, blocks 7 and 11 do better, reaching 45.5% compared with 42.4% at the final block.</p>
+<a class="figure" href="layers.png"><img loading="lazy" src="layers.png" alt="Decision readout, feature diagnosis and fabrication by model block for ViT-S/16 and ResNet-50 on iNaturalist."></a>
+<h3>Did the stripe drive the decision?</h3>
+<p>Rosetta can tell us that information about the stripe was present in the skink classifier’s activations. To establish how much the classifier relied on that cue, we would need to isolate the stripe’s representation, alter it inside the model and measure how the prediction responds.</p>
+</section>
+<section id="citation"><div class="cite"><h2>Citation</h2><button id="copy">Copy BibTeX</button></div>
+<pre>@misc{zhang2026rosetta,
+  title = {Rosetta: Natural Language Readout of Vision Specialists},
+  author = {Zhang, Zirui and Mao, Chengzhi and Chu, Wen-Sheng
+            and Liu, Yaojie and Abdelkader, Ahmed},
+  year = {2026},
+  url = {https://rosetta-nlr.github.io/}
+}</pre></section>
+</main>
+<footer class="wrap"><div class="brand"><img src="mark.svg" alt="">Rosetta</div><a href="#top">Back to top</a></footer>
+</body></html>
